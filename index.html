@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestão de Produção</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --panel-2:#0b1220;
+      --card:#151c2e;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+      --line:#24324a;
+      --accent:#38bdf8;
+      --accent-2:#22c55e;
+      --warn:#f59e0b;
+      --danger:#ef4444;
+      --shadow: 0 10px 30px rgba(0,0,0,.25);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:linear-gradient(180deg,#08101f 0%, #0f172a 100%); color:var(--text);
+    }
+    .wrap{max-width:1500px; margin:0 auto; padding:20px;}
+    .topbar{
+      background:rgba(17,24,39,.9); border:1px solid var(--line); border-radius:var(--radius);
+      padding:18px 18px 14px; box-shadow:var(--shadow); position:sticky; top:12px; z-index:10; backdrop-filter:blur(10px);
+    }
+    .title-row{display:flex; gap:14px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap;}
+    h1{margin:0; font-size:1.4rem; line-height:1.1}
+    .subtitle{margin:6px 0 0; color:var(--muted); font-size:.95rem}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    button, select, input, textarea{
+      font:inherit; border-radius:12px; border:1px solid var(--line); background:#0b1324; color:var(--text);
+      padding:10px 12px; outline:none;
+    }
+    button{cursor:pointer; transition:.18s ease;}
+    button:hover{transform:translateY(-1px); border-color:#355070}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),#0ea5e9); color:#00111f; font-weight:700; border:none;}
+    .btn-success{background:linear-gradient(135deg,var(--accent-2),#16a34a); color:#03140a; font-weight:700; border:none;}
+    .btn-danger{background:linear-gradient(135deg,#fb7185,#ef4444); color:#220008; font-weight:700; border:none;}
+    .btn-ghost{background:#0b1324}
+    .status{margin-top:10px; color:var(--muted); font-size:.92rem; display:flex; gap:12px; flex-wrap:wrap;}
+    .tabs{display:flex; gap:10px; flex-wrap:wrap; margin:18px 0;}
+    .tab-btn{padding:11px 14px; background:#0b1324; color:var(--text); border:1px solid var(--line)}
+    .tab-btn.active{background:linear-gradient(135deg,#1d4ed8,#0ea5e9); border-color:transparent; color:white; font-weight:700}
+    .grid{display:grid; grid-template-columns:1.15fr .85fr; gap:16px; align-items:start;}
+    .panel{
+      background:rgba(17,24,39,.88); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+      padding:16px; overflow:hidden;
+    }
+    .panel h2{margin:0 0 10px; font-size:1.05rem}
+    .panel h3{margin:18px 0 10px; font-size:.98rem; color:#dbeafe}
+    .muted{color:var(--muted)}
+    .form-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+    .form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .span-2{grid-column:span 2}
+    .span-3{grid-column:span 3}
+    label{display:block; font-size:.84rem; color:#cbd5e1; margin:0 0 6px}
+    .field{display:flex; flex-direction:column; gap:6px}
+    .help{font-size:.8rem; color:var(--muted)}
+    textarea{min-height:88px; resize:vertical}
+    .section-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+    table{width:100%; border-collapse:collapse; font-size:.92rem}
+    th,td{padding:10px 8px; border-bottom:1px solid rgba(148,163,184,.15); vertical-align:top; text-align:left}
+    th{color:#cbd5e1; font-size:.82rem; text-transform:uppercase; letter-spacing:.04em}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .pill{display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; background:#0b1324; border:1px solid var(--line); color:#dbeafe; font-size:.8rem}
+    .pill.good{border-color:rgba(34,197,94,.35); color:#bbf7d0}
+    .pill.warn{border-color:rgba(245,158,11,.35); color:#fde68a}
+    .pill.bad{border-color:rgba(239,68,68,.35); color:#fecaca}
+    .mini{font-size:.8rem; color:var(--muted)}
+    .hidden{display:none !important}
+    .split{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}
+    .kpi{background:linear-gradient(180deg,rgba(21,28,46,.9),rgba(11,18,32,.92)); border:1px solid var(--line); border-radius:16px; padding:14px}
+    .kpi .v{font-size:1.25rem; font-weight:800; margin-top:7px}
+    .kpi .l{color:var(--muted); font-size:.84rem}
+    .table-actions{display:flex; gap:8px; flex-wrap:wrap}
+    .inline-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    .ingredient-list,.product-list{display:grid; gap:10px}
+    .ingredient-row,.product-row{
+      display:grid; gap:8px; grid-template-columns: 1.5fr .8fr auto;
+      align-items:end; padding:10px; border:1px dashed rgba(148,163,184,.22); border-radius:14px; background:rgba(2,6,23,.22)
+    }
+    .ingredient-row .remove,.product-row .remove{height:42px}
+    .calendar{
+      display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px;
+    }
+    .cal-day,.cal-head{
+      min-height:64px; border-radius:14px; border:1px solid var(--line); background:#0b1324; padding:8px; position:relative;
+    }
+    .cal-head{min-height:auto; text-align:center; font-weight:700; color:#cbd5e1; padding:10px 8px}
+    .cal-day{cursor:pointer}
+    .cal-day.muted-day{opacity:.35}
+    .day-num{font-weight:800}
+    .day-tag{margin-top:8px; display:inline-flex; padding:4px 8px; border-radius:999px; font-size:.72rem;}
+    .tag-holiday{background:rgba(245,158,11,.15); color:#fde68a; border:1px solid rgba(245,158,11,.35)}
+    .tag-susp{background:rgba(239,68,68,.12); color:#fecaca; border:1px solid rgba(239,68,68,.35)}
+    .tag-work{background:rgba(34,197,94,.12); color:#bbf7d0; border:1px solid rgba(34,197,94,.35)}
+    .legend{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    .right-stack{display:grid; gap:16px}
+    .badge-link{display:inline-block; padding:4px 8px; border-radius:999px; background:#0b1324; border:1px solid var(--line); color:#dbeafe; font-size:.8rem}
+    .footer-note{color:var(--muted); font-size:.82rem; margin-top:10px}
+    .summary-box{border:1px solid var(--line); border-radius:16px; padding:12px; background:rgba(2,6,23,.18)}
+    .summary-row{display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed rgba(148,163,184,.15)}
+    .summary-row:last-child{border-bottom:none}
+    .small-table{font-size:.85rem}
+    @media (max-width: 1100px){
+      .grid,.split{grid-template-columns:1fr}
+      .form-grid,.form-grid.three{grid-template-columns:1fr}
+      .span-2,.span-3{grid-column:span 1}
+    }
+    @media (max-width: 720px){
+      .topbar{position:static}
+      th:nth-child(6), td:nth-child(6){display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-row">
+        <div>
+          <h1>Sistema de Gestão de Produção</h1>
+          <p class="subtitle">Insumos → Produtos → Kits → Planejamento semanal → Resumo e compras. Tudo salvo no LocalStorage.</p>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" id="btnAtualizar">Atualizar cálculos</button>
+          <button class="btn-ghost" id="btnExportar">Exportar dados</button>
+          <button class="btn-ghost" id="btnLimpar">Limpar tudo</button>
+        </div>
+      </div>
+      <div class="status" id="statusLinha"></div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="insumos">Insumos</button>
+      <button class="tab-btn" data-tab="produtos">Produtos</button>
+      <button class="tab-btn" data-tab="kits">Kits</button>
+      <button class="tab-btn" data-tab="planejamento">Planejamento</button>
+      <button class="tab-btn" data-tab="resumo">Resumo</button>
+    </div>
+
+    <div id="tab-insumos" class="tab-panel grid"></div>
+    <div id="tab-produtos" class="tab-panel grid hidden"></div>
+    <div id="tab-kits" class="tab-panel grid hidden"></div>
+    <div id="tab-planejamento" class="tab-panel grid hidden"></div>
+    <div id="tab-resumo" class="tab-panel grid hidden"></div>
+  </div>
+
+<script>
+(() => {
+  const LS_KEY = 'gestao_producao_localstorage_v1';
+  const now = new Date();
+  const weekdays = [
+    { key:'segunda', label:'Segunda' },
+    { key:'terca', label:'Terça' },
+    { key:'quarta', label:'Quarta' },
+    { key:'quinta', label:'Quinta' },
+    { key:'sexta', label:'Sexta' },
+  ];
+  const weekdayIndexToKey = { 1:'segunda', 2:'terca', 3:'quarta', 4:'quinta', 5:'sexta' };
+  const intensityFactor = { baixo: 0.8, medio: 1, médio: 1, alto: 1.25 };
+  const defaultState = {
+    insumos: [],
+    produtos: [],
+    kits: [],
+    planejamento: {
+      segunda: { kitId:'', quantidade: 0 },
+      terca: { kitId:'', quantidade: 0 },
+      quarta: { kitId:'', quantidade: 0 },
+      quinta: { kitId:'', quantidade: 0 },
+      sexta: { kitId:'', quantidade: 0 }
+    },
+    calendario: {
+      year: now.getFullYear(),
+      month: now.getMonth(),
+      marks: {} // YYYY-MM-DD => holiday | suspension
+    },
+    ui: {
+      activeTab: 'insumos'
+    },
+    meta: {
+      lastUpdate: null
+    }
+  };
+
+  let state = loadState();
+  let editing = {
+    insumoId: null,
+    produtoId: null,
+    kitId: null
+  };
+
+  const el = {
+    tabs: document.getElementById('tabs'),
+    statusLinha: document.getElementById('statusLinha'),
+    btnAtualizar: document.getElementById('btnAtualizar'),
+    btnExportar: document.getElementById('btnExportar'),
+    btnLimpar: document.getElementById('btnLimpar'),
+    tabInsumos: document.getElementById('tab-insumos'),
+    tabProdutos: document.getElementById('tab-produtos'),
+    tabKits: document.getElementById('tab-kits'),
+    tabPlanejamento: document.getElementById('tab-planejamento'),
+    tabResumo: document.getElementById('tab-resumo')
+  };
+
+  function uid() {
+    return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return structuredClone(defaultState);
+      const parsed = JSON.parse(raw);
+      return mergeState(defaultState, parsed);
+    } catch (e) {
+      console.warn('Falha ao carregar localStorage', e);
+      return structuredClone(defaultState);
+    }
+  }
+
+  function mergeState(base, incoming) {
+    const out = structuredClone(base);
+    if (!incoming || typeof incoming !== 'object') return out;
+    out.insumos = Array.isArray(incoming.insumos) ? incoming.insumos : out.insumos;
+    out.produtos = Array.isArray(incoming.produtos) ? incoming.produtos : out.produtos;
+    out.kits = Array.isArray(incoming.kits) ? incoming.kits : out.kits;
+    out.planejamento = { ...out.planejamento, ...(incoming.planejamento || {}) };
+    out.calendario = { ...out.calendario, ...(incoming.calendario || {}) };
+    out.ui = { ...out.ui, ...(incoming.ui || {}) };
+    out.meta = { ...out.meta, ...(incoming.meta || {}) };
+    return out;
+  }
+
+  function saveState() {
+    state.meta.lastUpdate = new Date().toISOString();
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    refreshStatus();
+  }
+
+  function setActiveTab(tab) {
+    state.ui.activeTab = tab;
+    saveState();
+    renderAll();
+  }
+
+  function fmtMoney(v) {
+    const n = Number.isFinite(+v) ? +v : 0;
+    return new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format(n);
+  }
+
+  function fmtNumber(v, digits=2) {
+    const n = Number.isFinite(+v) ? +v : 0;
+    return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  }
+
+  function norm(s) {
+    return String(s || '').trim().toLowerCase();
+  }
+
+  function num(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    const n = parseFloat(String(v).replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function getInsumoUnitCost(insumo) {
+    const qtd = num(insumo.quantidadeComprada);
+    const valor = num(insumo.precoTotalPago);
+    return qtd > 0 ? valor / qtd : 0;
+  }
+
+  function groupedInsumos() {
+    const groups = new Map();
+    state.insumos.forEach(i => {
+      const key = `${norm(i.nome)}||${norm(i.unidade)}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(i);
+    });
+    const arr = [];
+    for (const [key, list] of groups.entries()) {
+      const cheapest = [...list].sort((a,b) => getInsumoUnitCost(a) - getInsumoUnitCost(b))[0];
+      const [nome, unidade] = key.split('||');
+      arr.push({ key, nome: list[0].nome, unidade: list[0].unidade, list, cheapest });
+    }
+    return arr.sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+
+  function cheapestInsumoFor(name, unit) {
+    const list = state.insumos.filter(i => norm(i.nome) === norm(name) && norm(i.unidade) === norm(unit));
+    if (!list.length) return null;
+    return [...list].sort((a,b) => getInsumoUnitCost(a) - getInsumoUnitCost(b))[0];
+  }
+
+  function getProductById(id) {
+    return state.produtos.find(p => p.id === id) || null;
+  }
+
+  function getKitById(id) {
+    return state.kits.find(k => k.id === id) || null;
+  }
+
+  function productBatchCost(product) {
+    const qtyBatch = Math.max(1, num(product.quantidadeProducao));
+    let ingredientCost = 0;
+    let rawConsumption = [];
+    (product.insumos || []).forEach(ing => {
+      const cheapest = cheapestInsumoFor(ing.nome, ing.unidade);
+      const unitCost = cheapest ? getInsumoUnitCost(cheapest) : 0;
+      const perUnitQty = num(ing.quantidadePorUnidade);
+      const totalQtyBatch = perUnitQty * qtyBatch;
+      const totalQtyWithLoss = totalQtyBatch * 1.1; // 10% perda
+      ingredientCost += totalQtyWithLoss * unitCost;
+      rawConsumption.push({ nome: ing.nome, unidade: ing.unidade, quantidade: totalQtyWithLoss, fornecedor: cheapest ? cheapest.fornecedor : 'Sem cadastro' });
+    });
+    const gasCost = calculateGasCost(product);
+    const batchCost = ingredientCost + gasCost;
+    const unitCost = batchCost / qtyBatch;
+    return { qtyBatch, ingredientCost, gasCost, batchCost, unitCost, rawConsumption };
+  }
+
+  function calculateGasCost(product) {
+    if (!product.usaForno) return 0;
+    const minutes = Math.max(0, num(product.tempoForno));
+    const factor = intensityFactor[norm(product.intensidadeForno)] || 1;
+    // Modelo proporcional simples e transparente: R$110 por referência de 60 min em intensidade média.
+    return 110 * (minutes / 60) * factor;
+  }
+
+  function productUnitCost(product) {
+    return productBatchCost(product).unitCost;
+  }
+
+  function kitCost(kit) {
+    let total = 0;
+    (kit.produtos || []).forEach(item => {
+      const prod = getProductById(item.produtoId);
+      if (!prod) return;
+      total += productUnitCost(prod) * num(item.quantidade);
+    });
+    return total;
+  }
+
+  function kitConsumption(kit) {
+    const totals = {};
+    (kit.produtos || []).forEach(item => {
+      const prod = getProductById(item.produtoId);
+      if (!prod) return;
+      const qtyInKit = num(item.quantidade);
+      (prod.insumos || []).forEach(ing => {
+        const key = `${ing.nome}||${ing.unidade}`;
+        const qty = num(ing.quantidadePorUnidade) * qtyInKit * 1.1;
+        if (!totals[key]) totals[key] = { nome: ing.nome, unidade: ing.unidade, quantidade: 0 };
+        totals[key].quantidade += qty;
+      });
+    });
+    return Object.values(totals);
+  }
+
+  function buildMonthlyPlan() {
+    const { year, month, marks } = state.calendario;
+    const days = new Date(year, month + 1, 0).getDate();
+    const list = [];
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(year, month, d);
+      const dow = date.getDay();
+      const weekdayKey = weekdayIndexToKey[dow];
+      const iso = toISODate(date);
+      if (!weekdayKey) continue; // ignore weekend
+      const mark = marks[iso] || null;
+      const plan = state.planejamento[weekdayKey] || { kitId:'', quantidade: 0 };
+      const qty = mark ? 0 : num(plan.quantidade);
+      const kit = qty > 0 ? getKitById(plan.kitId) : null;
+      list.push({ iso, date, weekdayKey, mark, kitId: plan.kitId, quantidade: qty, kit });
+    }
+    return list;
+  }
+
+  function toISODate(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2,'0');
+    const d = String(date.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function monthlyTotals() {
+    const plan = buildMonthlyPlan();
+    let totalKits = 0;
+    let revenue = 0;
+    let productionCost = 0;
+    let plannedProductUnits = {};
+    let plannedKitUnits = {};
+    let plannedInsumos = {};
+
+    plan.forEach(day => {
+      if (!day.kit || day.quantidade <= 0) return;
+      totalKits += day.quantidade;
+      plannedKitUnits[day.kitId] = (plannedKitUnits[day.kitId] || 0) + day.quantidade;
+      revenue += day.quantidade * 7.45;
+      productionCost += day.quantidade * kitCost(day.kit);
+      (day.kit.produtos || []).forEach(item => {
+        const prod = getProductById(item.produtoId);
+        if (!prod) return;
+        const productQty = day.quantidade * num(item.quantidade);
+        plannedProductUnits[prod.id] = (plannedProductUnits[prod.id] || 0) + productQty;
+        (prod.insumos || []).forEach(ing => {
+          const key = `${ing.nome}||${ing.unidade}`;
+          const insumoQty = num(ing.quantidadePorUnidade) * productQty * 1.1;
+          if (!plannedInsumos[key]) plannedInsumos[key] = { nome: ing.nome, unidade: ing.unidade, quantidade: 0 };
+          plannedInsumos[key].quantidade += insumoQty;
+        });
+      });
+    });
+
+    const receitaLimite = 717.7 * 7.45;
+    const remainingKits = 717.7 - totalKits;
+    const potentialRemainingRevenue = Math.max(0, remainingKits) * 7.45;
+    const profit = revenue - productionCost;
+    const productCostById = {};
+    state.produtos.forEach(p => productCostById[p.id] = productUnitCost(p));
+
+    return {
+      plan,
+      totalKits,
+      revenue,
+      productionCost,
+      profit,
+      remainingKits,
+      potentialRemainingRevenue,
+      plannedInsumos: Object.values(plannedInsumos).sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR')),
+      plannedProductUnits,
+      plannedKitUnits,
+      receitaLimite,
+      productCostById
+    };
+  }
+
+  function shoppingBySupplier() {
+    const totals = monthlyTotals().plannedInsumos;
+    const rows = [];
+    let totalGeral = 0;
+
+    totals.forEach(item => {
+      const cheapest = cheapestInsumoFor(item.nome, item.unidade);
+      const unitCost = cheapest ? getInsumoUnitCost(cheapest) : 0;
+      const totalCost = item.quantidade * unitCost;
+      totalGeral += totalCost;
+      rows.push({
+        nome: item.nome,
+        unidade: item.unidade,
+        quantidade: item.quantidade,
+        fornecedor: cheapest ? cheapest.fornecedor : 'Sem cadastro',
+        unitCost,
+        totalCost
+      });
+    });
+
+    const bySupplier = {};
+    rows.forEach(r => {
+      const sup = r.fornecedor || 'Sem cadastro';
+      if (!bySupplier[sup]) bySupplier[sup] = { fornecedor: sup, total: 0, items: [] };
+      bySupplier[sup].total += r.totalCost;
+      bySupplier[sup].items.push(r);
+    });
+
+    return { rows, bySupplier, totalGeral };
+  }
+
+  function refreshStatus() {
+    const count = [state.insumos.length, state.produtos.length, state.kits.length].join(' / ');
+    const dt = state.meta.lastUpdate ? new Date(state.meta.lastUpdate).toLocaleString('pt-BR') : 'Ainda não salvo';
+    const total = monthlyTotals();
+    el.statusLinha.innerHTML = `
+      <span class="pill">Insumos / Produtos / Kits: <strong>${count}</strong></span>
+      <span class="pill good">Kits planejados no mês: <strong>${fmtNumber(total.totalKits)}</strong></span>
+      <span class="pill warn">Atualização: <strong>${dt}</strong></span>
+    `;
+  }
+
+  function renderTabs() {
+    [...document.querySelectorAll('.tab-btn')].forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === state.ui.activeTab);
+    });
+    ['insumos','produtos','kits','planejamento','resumo'].forEach(tab => {
+      document.getElementById(`tab-${tab}`).classList.toggle('hidden', state.ui.activeTab !== tab);
+    });
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderInsumos();
+    renderProdutos();
+    renderKits();
+    renderPlanejamento();
+    renderResumo();
+    refreshStatus();
+    saveState();
+  }
+
+  function renderInsumos() {
+    const list = [...state.insumos].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const groups = groupedInsumos();
+    const options = groups.map(g => `<option value="${escapeHtml(g.nome)}|||${escapeHtml(g.unidade)}">${escapeHtml(g.nome)} (${escapeHtml(g.unidade)}) — menor custo: ${g.cheapest ? escapeHtml(g.cheapest.fornecedor) : 'sem dados'} (${g.cheapest ? fmtMoney(getInsumoUnitCost(g.cheapest)) : 'R$ 0,00'}/${escapeHtml(g.unidade)})</option>`).join('');
+    el.tabInsumos.innerHTML = `
+      <div class="panel">
+        <div class="section-head">
+          <h2>Etapa 1 — Insumos</h2>
+          <span class="pill">Cadastro com múltiplos fornecedores</span>
+        </div>
+        <form id="formInsumo" class="stack">
+          <input type="hidden" name="id" value="${editing.insumoId || ''}">
+          <div class="form-grid three">
+            <div class="field span-2">
+              <label>Nome do insumo</label>
+              <input name="nome" required placeholder="Ex.: farinha, açúcar, leite..." value="${escapeAttr(fillInsumo('nome'))}">
+            </div>
+            <div class="field">
+              <label>Unidade de medida</label>
+              <select name="unidade" required>
+                ${unitOptions(fillInsumo('unidade'))}
+              </select>
+            </div>
+            <div class="field">
+              <label>Quantidade comprada</label>
+              <input name="quantidadeComprada" type="number" step="0.001" min="0" required value="${escapeAttr(fillInsumo('quantidadeComprada'))}">
+            </div>
+            <div class="field">
+              <label>Preço total pago (R$)</label>
+              <input name="precoTotalPago" type="number" step="0.01" min="0" required value="${escapeAttr(fillInsumo('precoTotalPago'))}">
+            </div>
+            <div class="field">
+              <label>Fornecedor / local de compra</label>
+              <input name="fornecedor" required placeholder="Ex.: Mercado X" value="${escapeAttr(fillInsumo('fornecedor'))}">
+            </div>
+            <div class="field span-3">
+              <label>Observações</label>
+              <textarea name="observacoes" placeholder="Observações adicionais">${escapeHtml(fillInsumo('observacoes'))}</textarea>
+            </div>
+          </div>
+          <div class="inline-actions" style="margin-top:10px">
+            <button class="btn-success" type="submit">${editing.insumoId ? 'Atualizar insumo' : 'Adicionar insumo'}</button>
+            <button class="btn-ghost" type="button" id="btnCancelarInsumo">Cancelar edição</button>
+          </div>
+          <div class="footer-note">O custo unitário é calculado automaticamente com base em preço ÷ quantidade.</div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>Resumo de fornecedores</h2>
+          <span class="pill">menor custo por insumo</span>
+        </div>
+        <div class="summary-box">
+          ${groups.length ? groups.map(g => `
+            <div class="summary-row">
+              <div>
+                <strong>${escapeHtml(g.nome)}</strong><br>
+                <span class="mini">Unidade: ${escapeHtml(g.unidade)} | Fornecedores: ${g.list.length}</span>
+              </div>
+              <div style="text-align:right">
+                <div>${g.cheapest ? escapeHtml(g.cheapest.fornecedor) : '-'}</div>
+                <div class="mini">${g.cheapest ? fmtMoney(getInsumoUnitCost(g.cheapest)) + '/' + escapeHtml(g.unidade) : '-'}</div>
+              </div>
+            </div>`).join('') : '<div class="muted">Nenhum insumo cadastrado ainda.</div>'}
+        </div>
+      </div>
+      <div class="panel span-2">
+        <div class="section-head">
+          <h2>Lista de insumos</h2>
+          <span class="pill">${list.length} registros</span>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Nome</th><th>Unidade</th><th>Qtd. comprada</th><th>Preço total</th><th>Custo unitário</th><th>Fornecedor</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${list.length ? list.map(i => `
+                <tr>
+                  <td><strong>${escapeHtml(i.nome)}</strong><div class="mini">${escapeHtml(i.observacoes || '')}</div></td>
+                  <td>${escapeHtml(i.unidade)}</td>
+                  <td>${fmtNumber(i.quantidadeComprada)}</td>
+                  <td>${fmtMoney(i.precoTotalPago)}</td>
+                  <td><span class="pill good">${fmtMoney(getInsumoUnitCost(i))}/${escapeHtml(i.unidade)}</span></td>
+                  <td>${escapeHtml(i.fornecedor)}</td>
+                  <td>
+                    <div class="table-actions">
+                      <button class="btn-ghost" data-action="edit-insumo" data-id="${i.id}">Editar</button>
+                      <button class="btn-danger" data-action="delete-insumo" data-id="${i.id}">Excluir</button>
+                    </div>
+                  </td>
+                </tr>`).join('') : `<tr><td colspan="7" class="muted">Sem dados cadastrados.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    bindInsumoForm();
+  }
+
+  function fillInsumo(field) {
+    const data = state.insumos.find(i => i.id === editing.insumoId) || {};
+    return data[field] ?? '';
+  }
+
+  function unitOptions(selected='') {
+    const options = ['ml','g','kg','unidade','personalizada'];
+    return options.map(u => `<option ${norm(selected)===norm(u) ? 'selected' : ''} value="${u}">${u}</option>`).join('');
+  }
+
+  function bindInsumoForm() {
+    const form = document.getElementById('formInsumo');
+    if (!form) return;
+    const cancel = document.getElementById('btnCancelarInsumo');
+    cancel?.addEventListener('click', () => { editing.insumoId = null; renderAll(); });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const item = {
+        id: fd.get('id') || uid(),
+        nome: String(fd.get('nome') || '').trim(),
+        unidade: String(fd.get('unidade') || '').trim(),
+        quantidadeComprada: num(fd.get('quantidadeComprada')),
+        precoTotalPago: num(fd.get('precoTotalPago')),
+        fornecedor: String(fd.get('fornecedor') || '').trim(),
+        observacoes: String(fd.get('observacoes') || '').trim()
+      };
+      if (!item.nome || !item.unidade || !item.fornecedor || item.quantidadeComprada <= 0) {
+        alert('Preencha os campos obrigatórios com valores válidos.');
+        return;
+      }
+      const idx = state.insumos.findIndex(i => i.id === item.id);
+      if (idx >= 0) state.insumos[idx] = item; else state.insumos.push(item);
+      editing.insumoId = null;
+      saveState();
+      renderAll();
+    });
+  }
+
+  function renderProdutos() {
+    const list = [...state.produtos].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const ingOptions = groupedInsumos().map(g => `<option value="${escapeAttr(g.nome)}|||${escapeAttr(g.unidade)}">${escapeHtml(g.nome)} (${escapeHtml(g.unidade)}) — ${g.cheapest ? escapeHtml(g.cheapest.fornecedor) : 'sem dados'} / ${g.cheapest ? fmtMoney(getInsumoUnitCost(g.cheapest)) : 'R$ 0,00'}</option>`).join('');
+    el.tabProdutos.innerHTML = `
+      <div class="panel">
+        <div class="section-head">
+          <h2>Etapa 2 — Produtos</h2>
+          <span class="pill">Insumos + 10% de perda + gás</span>
+        </div>
+        <form id="formProduto">
+          <input type="hidden" name="id" value="${editing.produtoId || ''}">
+          <div class="form-grid three">
+            <div class="field span-2">
+              <label>Nome do produto</label>
+              <input name="nome" required placeholder="Ex.: salgado, pão, bolo..." value="${escapeAttr(fillProduto('nome'))}">
+            </div>
+            <div class="field">
+              <label>Quantidade produzida por remessa</label>
+              <input name="quantidadeProducao" type="number" step="1" min="1" required value="${escapeAttr(fillProduto('quantidadeProducao', 1))}">
+            </div>
+            <div class="field">
+              <label>Tempo de produção por remessa (min)</label>
+              <input name="tempoProducao" type="number" step="1" min="0" value="${escapeAttr(fillProduto('tempoProducao'))}">
+            </div>
+            <div class="field">
+              <label>Uso de forno</label>
+              <select name="usaForno" id="usaFornoSel">
+                <option value="nao" ${fillProduto('usaForno') ? '' : 'selected'}>Não</option>
+                <option value="sim" ${fillProduto('usaForno') ? 'selected' : ''}>Sim</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tempo de forno por remessa (min)</label>
+              <input name="tempoForno" type="number" step="1" min="0" value="${escapeAttr(fillProduto('tempoForno'))}">
+            </div>
+            <div class="field">
+              <label>Intensidade do forno</label>
+              <select name="intensidadeForno">
+                <option value="baixo" ${norm(fillProduto('intensidadeForno'))==='baixo' ? 'selected' : ''}>Baixo</option>
+                <option value="medio" ${norm(fillProduto('intensidadeForno'))==='medio' || norm(fillProduto('intensidadeForno'))==='médio' ? 'selected' : ''}>Médio</option>
+                <option value="alto" ${norm(fillProduto('intensidadeForno'))==='alto' ? 'selected' : ''}>Alto</option>
+              </select>
+            </div>
+          </div>
+          <h3>Composição de insumos</h3>
+          <div class="ingredient-list" id="ingredientList"></div>
+          <div class="inline-actions" style="margin-top:10px">
+            <button type="button" class="btn-ghost" id="btnAddIngredient">Adicionar insumo</button>
+            <button class="btn-success" type="submit">${editing.produtoId ? 'Atualizar produto' : 'Adicionar produto'}</button>
+            <button type="button" class="btn-ghost" id="btnCancelarProduto">Cancelar edição</button>
+          </div>
+          <div class="footer-note">O sistema escolhe automaticamente o fornecedor com menor custo unitário para cada insumo usado no produto.</div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>Resumo da produção</h2>
+          <span class="pill">custo por remessa e por unidade</span>
+        </div>
+        <div class="summary-box">
+          ${list.length ? list.map(p => {
+            const c = productBatchCost(p);
+            return `
+              <div class="summary-row">
+                <div>
+                  <strong>${escapeHtml(p.nome)}</strong><br>
+                  <span class="mini">Remessa: ${fmtNumber(c.qtyBatch)} un. | Forno: ${p.usaForno ? 'sim' : 'não'}${p.usaForno ? ' / ' + p.intensidadeForno : ''}</span>
+                </div>
+                <div style="text-align:right">
+                  <div class="pill good">${fmtMoney(c.unitCost)}/un.</div><br>
+                  <span class="mini">Remessa: ${fmtMoney(c.batchCost)} | Gás: ${fmtMoney(c.gasCost)}</span>
+                </div>
+              </div>`;
+          }).join('') : '<div class="muted">Nenhum produto cadastrado ainda.</div>'}
+        </div>
+      </div>
+      <div class="panel span-2">
+        <div class="section-head">
+          <h2>Lista de produtos</h2>
+          <span class="pill">${list.length} registros</span>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Produto</th><th>Insumos</th><th>Remessa</th><th>Forno</th><th>Custo/un.</th><th>Custo/remessa</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${list.length ? list.map(p => {
+                const c = productBatchCost(p);
+                return `
+                <tr>
+                  <td><strong>${escapeHtml(p.nome)}</strong><div class="mini">Tempo produção: ${fmtNumber(p.tempoProducao)} min</div></td>
+                  <td>${(p.insumos || []).length} itens</td>
+                  <td>${fmtNumber(c.qtyBatch)} un.</td>
+                  <td>${p.usaForno ? `Sim (${escapeHtml(p.intensidadeForno)}) / ${fmtNumber(p.tempoForno)} min` : 'Não'}</td>
+                  <td><span class="pill good">${fmtMoney(c.unitCost)}</span></td>
+                  <td>${fmtMoney(c.batchCost)}</td>
+                  <td><div class="table-actions">
+                    <button class="btn-ghost" data-action="edit-produto" data-id="${p.id}">Editar</button>
+                    <button class="btn-danger" data-action="delete-produto" data-id="${p.id}">Excluir</button>
+                  </div></td>
+                </tr>`;
+              }).join('') : `<tr><td colspan="7" class="muted">Sem dados cadastrados.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    buildIngredientEditor();
+    bindProdutoForm();
+  }
+
+  function fillProduto(field, fallback='') {
+    const data = state.produtos.find(p => p.id === editing.produtoId) || {};
+    if (field === 'usaForno') return !!data.usaForno;
+    return data[field] ?? fallback;
+  }
+
+  function buildIngredientEditor() {
+    const container = document.getElementById('ingredientList');
+    if (!container) return;
+    const data = state.produtos.find(p => p.id === editing.produtoId);
+    const ingredients = data && Array.isArray(data.insumos) && data.insumos.length ? data.insumos : [{ nome:'', unidade:'', quantidadePorUnidade:'' }];
+    container.innerHTML = ingredients.map((ing, idx) => ingredientRowHtml(ing, idx)).join('');
+    document.getElementById('btnAddIngredient')?.addEventListener('click', () => {
+      const current = getIngredientRowsFromDOM();
+      current.push({ nome:'', unidade:'', quantidadePorUnidade:'' });
+      container.innerHTML = current.map((ing, idx) => ingredientRowHtml(ing, idx)).join('');
+      bindIngredientRemovers();
+    });
+    bindIngredientRemovers();
+  }
+
+  function ingredientRowHtml(ing, idx) {
+    const opts = groupedInsumos().map(g => {
+      const val = `${escapeAttr(g.nome)}|||${escapeAttr(g.unidade)}`;
+      const sel = norm(ing.nome)===norm(g.nome) && norm(ing.unidade)===norm(g.unidade) ? 'selected' : '';
+      return `<option ${sel} value="${val}">${escapeHtml(g.nome)} (${escapeHtml(g.unidade)})</option>`;
+    }).join('');
+    const cheapest = ing.nome ? cheapestInsumoFor(ing.nome, ing.unidade) : null;
+    return `
+      <div class="ingredient-row" data-index="${idx}">
+        <div class="field">
+          <label>Insumo</label>
+          <select class="ing-nome" required>
+            <option value="">Selecione</option>
+            ${opts}
+          </select>
+          <div class="help">${cheapest ? `Fornecedor mais barato: ${escapeHtml(cheapest.fornecedor)} | ${fmtMoney(getInsumoUnitCost(cheapest))}/${escapeHtml(cheapest.unidade)}` : 'Escolha um insumo cadastrado'}</div>
+        </div>
+        <div class="field">
+          <label>Quantidade por unidade</label>
+          <input class="ing-qty" type="number" step="0.001" min="0" value="${escapeAttr(ing.quantidadePorUnidade || '')}" required>
+        </div>
+        <button type="button" class="btn-danger remove">Remover</button>
+      </div>`;
+  }
+
+  function bindIngredientRemovers() {
+    document.querySelectorAll('.ingredient-row .remove').forEach(btn => {
+      btn.onclick = () => {
+        const rows = getIngredientRowsFromDOM();
+        if (rows.length <= 1) return;
+        btn.closest('.ingredient-row')?.remove();
+      };
+    });
+  }
+
+  function getIngredientRowsFromDOM() {
+    const rows = [...document.querySelectorAll('#ingredientList .ingredient-row')];
+    return rows.map(row => {
+      const sel = row.querySelector('.ing-nome');
+      const qty = row.querySelector('.ing-qty');
+      const [nome, unidade] = String(sel?.value || '').split('|||');
+      return { nome: nome || '', unidade: unidade || '', quantidadePorUnidade: num(qty?.value) };
+    }).filter(r => r.nome && r.unidade && r.quantidadePorUnidade > 0);
+  }
+
+  function bindProdutoForm() {
+    const form = document.getElementById('formProduto');
+    if (!form) return;
+    document.getElementById('btnCancelarProduto')?.addEventListener('click', () => { editing.produtoId = null; renderAll(); });
+    document.getElementById('usaFornoSel')?.addEventListener('change', e => {
+      // keeps fields available; no dynamic hide to avoid complexity
+    });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const item = {
+        id: fd.get('id') || uid(),
+        nome: String(fd.get('nome') || '').trim(),
+        quantidadeProducao: Math.max(1, num(fd.get('quantidadeProducao'))),
+        tempoProducao: num(fd.get('tempoProducao')),
+        usaForno: String(fd.get('usaForno')) === 'sim',
+        tempoForno: num(fd.get('tempoForno')),
+        intensidadeForno: String(fd.get('intensidadeForno') || 'medio'),
+        insumos: getIngredientRowsFromDOM()
+      };
+      if (!item.nome || !item.insumos.length) {
+        alert('Preencha o nome do produto e adicione ao menos um insumo válido.');
+        return;
+      }
+      const idx = state.produtos.findIndex(p => p.id === item.id);
+      if (idx >= 0) state.produtos[idx] = item; else state.produtos.push(item);
+      editing.produtoId = null;
+      saveState();
+      renderAll();
+    });
+  }
+
+  function renderKits() {
+    const list = [...state.kits].sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    const prodOptions = state.produtos.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.nome)} (${fmtMoney(productUnitCost(p))}/un.)</option>`).join('');
+    el.tabKits.innerHTML = `
+      <div class="panel">
+        <div class="section-head">
+          <h2>Etapa 3 — Kits</h2>
+          <span class="pill">Combinação de produtos</span>
+        </div>
+        <form id="formKit">
+          <input type="hidden" name="id" value="${editing.kitId || ''}">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label>Nome do kit</label>
+              <input name="nome" required placeholder="Ex.: kit segunda, terça..." value="${escapeAttr(fillKit('nome'))}">
+            </div>
+          </div>
+          <h3>Produtos incluídos</h3>
+          <div class="product-list" id="kitProductList"></div>
+          <div class="inline-actions" style="margin-top:10px">
+            <button type="button" class="btn-ghost" id="btnAddKitProduct">Adicionar produto</button>
+            <button class="btn-success" type="submit">${editing.kitId ? 'Atualizar kit' : 'Adicionar kit'}</button>
+            <button type="button" class="btn-ghost" id="btnCancelarKit">Cancelar edição</button>
+          </div>
+          <div class="footer-note">O custo do kit soma os custos unitários dos produtos incluídos.</div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>Resumo por kit</h2>
+          <span class="pill">custos e consumo indireto</span>
+        </div>
+        <div class="summary-box">
+          ${list.length ? list.map(k => {
+            const c = kitCost(k);
+            const consum = kitConsumption(k).length;
+            return `
+              <div class="summary-row">
+                <div>
+                  <strong>${escapeHtml(k.nome)}</strong><br>
+                  <span class="mini">Produtos: ${(k.produtos || []).length} | Insumos indiretos: ${consum}</span>
+                </div>
+                <div style="text-align:right">
+                  <div class="pill good">${fmtMoney(c)}</div>
+                </div>
+              </div>`;
+          }).join('') : '<div class="muted">Nenhum kit cadastrado ainda.</div>'}
+        </div>
+      </div>
+      <div class="panel span-2">
+        <div class="section-head">
+          <h2>Lista de kits</h2>
+          <span class="pill">${list.length} registros</span>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Kit</th><th>Produtos</th><th>Custo total</th><th>Insumos indiretos</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${list.length ? list.map(k => `
+                <tr>
+                  <td><strong>${escapeHtml(k.nome)}</strong></td>
+                  <td>${(k.produtos || []).length}</td>
+                  <td><span class="pill good">${fmtMoney(kitCost(k))}</span></td>
+                  <td>${kitConsumption(k).map(x => `${escapeHtml(x.nome)}: ${fmtNumber(x.quantidade)} ${escapeHtml(x.unidade)}`).join('<br>') || '<span class="muted">-</span>'}</td>
+                  <td><div class="table-actions">
+                    <button class="btn-ghost" data-action="edit-kit" data-id="${k.id}">Editar</button>
+                    <button class="btn-danger" data-action="delete-kit" data-id="${k.id}">Excluir</button>
+                  </div></td>
+                </tr>`).join('') : `<tr><td colspan="5" class="muted">Sem dados cadastrados.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    buildKitProductEditor(prodOptions);
+    bindKitForm();
+  }
+
+  function fillKit(field) {
+    const data = state.kits.find(k => k.id === editing.kitId) || {};
+    return data[field] ?? '';
+  }
+
+  function buildKitProductEditor(prodOptions) {
+    const container = document.getElementById('kitProductList');
+    if (!container) return;
+    const data = state.kits.find(k => k.id === editing.kitId);
+    const items = data && Array.isArray(data.produtos) && data.produtos.length ? data.produtos : [{ produtoId:'', quantidade:'' }];
+    container.innerHTML = items.map((item, idx) => kitProductRowHtml(item, idx, prodOptions)).join('');
+    document.getElementById('btnAddKitProduct')?.addEventListener('click', () => {
+      const current = getKitRowsFromDOM();
+      current.push({ produtoId:'', quantidade:'' });
+      container.innerHTML = current.map((item, idx) => kitProductRowHtml(item, idx, prodOptions)).join('');
+      bindKitRemovers();
+    });
+    bindKitRemovers();
+  }
+
+  function kitProductRowHtml(item, idx, prodOptions) {
+    return `
+      <div class="product-row" data-index="${idx}">
+        <div class="field">
+          <label>Produto</label>
+          <select class="kit-produto" required>
+            <option value="">Selecione</option>
+            ${prodOptions}
+          </select>
+        </div>
+        <div class="field">
+          <label>Quantidade no kit</label>
+          <input class="kit-qty" type="number" step="1" min="1" value="${escapeAttr(item.quantidade || 1)}" required>
+        </div>
+        <button type="button" class="btn-danger remove">Remover</button>
+      </div>`;
+  }
+
+  function bindKitRemovers() {
+    document.querySelectorAll('.product-row .remove').forEach(btn => {
+      btn.onclick = () => {
+        const rows = getKitRowsFromDOM();
+        if (rows.length <= 1) return;
+        btn.closest('.product-row')?.remove();
+      };
+    });
+  }
+
+  function getKitRowsFromDOM() {
+    const rows = [...document.querySelectorAll('#kitProductList .product-row')];
+    return rows.map(row => {
+      const sel = row.querySelector('.kit-produto');
+      const qty = row.querySelector('.kit-qty');
+      return { produtoId: sel?.value || '', quantidade: Math.max(1, num(qty?.value)) };
+    }).filter(r => r.produtoId && r.quantidade > 0);
+  }
+
+  function bindKitForm() {
+    const form = document.getElementById('formKit');
+    if (!form) return;
+    document.getElementById('btnCancelarKit')?.addEventListener('click', () => { editing.kitId = null; renderAll(); });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const item = {
+        id: fd.get('id') || uid(),
+        nome: String(fd.get('nome') || '').trim(),
+        produtos: getKitRowsFromDOM()
+      };
+      if (!item.nome || !item.produtos.length) {
+        alert('Preencha o nome do kit e adicione ao menos um produto válido.');
+        return;
+      }
+      const idx = state.kits.findIndex(k => k.id === item.id);
+      if (idx >= 0) state.kits[idx] = item; else state.kits.push(item);
+      editing.kitId = null;
+      saveState();
+      renderAll();
+    });
+  }
+
+  function renderPlanejamento() {
+    const { year, month } = state.calendario;
+    const monthName = new Intl.DateTimeFormat('pt-BR', { month:'long' }).format(new Date(year, month, 1));
+    const kitsOptions = state.kits.map(k => `<option value="${escapeAttr(k.id)}">${escapeHtml(k.nome)}</option>`).join('');
+    const totals = monthlyTotals();
+    el.tabPlanejamento.innerHTML = `
+      <div class="panel">
+        <div class="section-head">
+          <h2>Etapa 4 — Planejamento semanal</h2>
+          <span class="pill">${monthName} / ${year}</span>
+        </div>
+        <div class="form-grid three">
+          <div class="field">
+            <label>Mês</label>
+            <select id="selMonth">${Array.from({length:12}, (_,i) => `<option value="${i}" ${i===month?'selected':''}>${new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(new Date(2024,i,1))}</option>`).join('')}</select>
+          </div>
+          <div class="field">
+            <label>Ano</label>
+            <input id="selYear" type="number" value="${year}" min="2020" max="2100">
+          </div>
+          <div class="field">
+            <label>Regra</label>
+            <div class="help">Dias marcados como feriado/suspensão não entram no cálculo mensal.</div>
+          </div>
+        </div>
+        <h3>Agenda semanal (segunda a sexta)</h3>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Dia</th><th>Kit</th><th>Quantidade</th><th>Total do dia</th></tr></thead>
+            <tbody>
+              ${weekdays.map(d => {
+                const row = state.planejamento[d.key] || { kitId:'', quantidade:0 };
+                const kit = getKitById(row.kitId);
+                return `
+                  <tr>
+                    <td><strong>${d.label}</strong></td>
+                    <td>
+                      <select data-plan-kit="${d.key}">
+                        <option value="">Selecione</option>
+                        ${kitsOptions.replaceAll('value="'+escapeAttr(row.kitId)+'"', `value="${escapeAttr(row.kitId)}" selected`)}
+                      </select>
+                    </td>
+                    <td><input data-plan-qty="${d.key}" type="number" min="0" step="1" value="${num(row.quantidade)}"></td>
+                    <td>${kit && num(row.quantidade) > 0 ? fmtMoney(num(row.quantidade) * kitCost(kit)) : '<span class="muted">-</span>'}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="inline-actions" style="margin-top:10px">
+          <button class="btn-success" id="btnSalvarPlanejamento" type="button">Salvar planejamento</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>Calendário mensal</h2>
+          <span class="pill">clique para alternar estado</span>
+        </div>
+        <div class="legend">
+          <span class="badge-link">Normal</span>
+          <span class="badge-link">Feriado</span>
+          <span class="badge-link">Suspensão</span>
+        </div>
+        <div style="margin-top:12px; overflow:auto">
+          ${renderCalendarGrid()}
+        </div>
+      </div>
+      <div class="panel span-2">
+        <div class="section-head">
+          <h2>Projeção mensal do planejamento</h2>
+          <span class="pill good">${fmtNumber(totals.totalKits)} kits previstos</span>
+        </div>
+        <div class="split">
+          <div class="kpi"><div class="l">Total mensal de kits</div><div class="v">${fmtNumber(totals.totalKits)}</div></div>
+          <div class="kpi"><div class="l">Dias válidos no mês</div><div class="v">${totals.plan.filter(p => !p.mark).length}</div></div>
+          <div class="kpi"><div class="l">Dias marcados e excluídos</div><div class="v">${totals.plan.filter(p => !!p.mark).length}</div></div>
+        </div>
+      </div>
+    `;
+    document.getElementById('selMonth')?.addEventListener('change', e => { state.calendario.month = num(e.target.value); saveState(); renderAll(); });
+    document.getElementById('selYear')?.addEventListener('change', e => { state.calendario.year = Math.max(2020, Math.min(2100, num(e.target.value))); saveState(); renderAll(); });
+    document.getElementById('btnSalvarPlanejamento')?.addEventListener('click', () => {
+      weekdays.forEach(d => {
+        const kitSel = document.querySelector(`[data-plan-kit="${d.key}"]`);
+        const qtySel = document.querySelector(`[data-plan-qty="${d.key}"]`);
+        state.planejamento[d.key] = {
+          kitId: kitSel?.value || '',
+          quantidade: Math.max(0, num(qtySel?.value))
+        };
+      });
+      saveState();
+      renderAll();
+    });
+    document.querySelectorAll('.cal-day').forEach(cell => {
+      cell.addEventListener('click', () => {
+        const iso = cell.dataset.date;
+        const current = state.calendario.marks[iso];
+        if (!current) state.calendario.marks[iso] = 'holiday';
+        else if (current === 'holiday') state.calendario.marks[iso] = 'suspension';
+        else delete state.calendario.marks[iso];
+        saveState();
+        renderAll();
+      });
+    });
+  }
+
+  function renderCalendarGrid() {
+    const { year, month, marks } = state.calendario;
+    const firstDay = new Date(year, month, 1);
+    const startDow = firstDay.getDay(); // 0 dom
+    const monthDays = new Date(year, month + 1, 0).getDate();
+    const prevDays = new Date(year, month, 0).getDate();
+    const cells = [];
+    const weekHeads = ['D','S','T','Q','Q','S','S'];
+    weekHeads.forEach(w => cells.push(`<div class="cal-head">${w}</div>`));
+    for (let i = 0; i < startDow; i++) {
+      const day = prevDays - startDow + i + 1;
+      cells.push(`<div class="cal-day muted-day"><div class="day-num">${day}</div></div>`);
+    }
+    for (let d = 1; d <= monthDays; d++) {
+      const date = new Date(year, month, d);
+      const dow = date.getDay();
+      const iso = toISODate(date);
+      const mark = marks[iso];
+      const weekdayKey = weekdayIndexToKey[dow];
+      const weekdayLabel = weekdayKey ? weekdays.find(w => w.key === weekdayKey)?.label : '';
+      const tag = mark === 'holiday' ? `<div class="day-tag tag-holiday">Feriado</div>` : mark === 'suspension' ? `<div class="day-tag tag-susp">Suspensão</div>` : (weekdayKey ? `<div class="day-tag tag-work">${weekdayLabel}</div>` : '<div class="day-tag">Fim de semana</div>');
+      cells.push(`<div class="cal-day" data-date="${iso}"><div class="day-num">${d}</div>${tag}</div>`);
+    }
+    const totalFilled = startDow + monthDays;
+    const remainder = (7 - (totalFilled % 7)) % 7;
+    for (let i = 0; i < remainder; i++) cells.push(`<div class="cal-day muted-day"><div class="day-num">${i+1}</div></div>`);
+    return `<div class="calendar">${cells.join('')}</div>`;
+  }
+
+  function renderResumo() {
+    const monthly = monthlyTotals();
+    const shop = shoppingBySupplier();
+    const totalLimit = 717.7;
+    const valorKit = 7.45;
+    const revenueLimit = totalLimit * valorKit;
+    const remainingKitMoney = Math.max(0, monthly.remainingKits) * valorKit;
+    const kitsPorcento = totalLimit > 0 ? Math.min(100, Math.max(0, (monthly.totalKits / totalLimit) * 100)) : 0;
+    el.tabResumo.innerHTML = `
+      <div class="panel span-2">
+        <div class="section-head">
+          <h2>Etapa 5 — Resumo geral e financeiro</h2>
+          <span class="pill">Limite: ${fmtNumber(totalLimit)} kits/mês | ${fmtMoney(valorKit)}/kit</span>
+        </div>
+        <div class="split">
+          <div class="kpi"><div class="l">Total de kits planejados</div><div class="v">${fmtNumber(monthly.totalKits)}</div></div>
+          <div class="kpi"><div class="l">Receita total prevista</div><div class="v">${fmtMoney(monthly.revenue)}</div></div>
+          <div class="kpi"><div class="l">Custo total de produção</div><div class="v">${fmtMoney(monthly.productionCost)}</div></div>
+          <div class="kpi"><div class="l">Lucro estimado</div><div class="v">${fmtMoney(monthly.profit)}</div></div>
+          <div class="kpi"><div class="l">Kits restantes até o limite</div><div class="v">${fmtNumber(monthly.remainingKits)}</div></div>
+          <div class="kpi"><div class="l">Valor restante potencial</div><div class="v">${fmtMoney(remainingKitMoney)}</div></div>
+        </div>
+        <div style="margin-top:14px" class="summary-box">
+          <div class="summary-row"><span>Capacidade usada</span><strong>${fmtNumber(kitsPorcento)}%</strong></div>
+          <div class="summary-row"><span>Receita potencial no limite mensal</span><strong>${fmtMoney(revenueLimit)}</strong></div>
+          <div class="summary-row"><span>Total produzido projetado</span><strong>${fmtNumber(monthly.totalKits)} kits</strong></div>
+          <div class="summary-row"><span>Diferença para o teto mensal</span><strong>${fmtNumber(totalLimit - monthly.totalKits)} kits</strong></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-head">
+          <h2>Lista automática de compras</h2>
+          <span class="pill">fornecedor mais barato</span>
+        </div>
+        <div class="summary-box small-table" style="max-height:520px; overflow:auto">
+          ${shop.rows.length ? `
+            <table>
+              <thead><tr><th>Insumo</th><th>Qtd. mês</th><th>Fornecedor</th><th>Unit.</th><th>Total</th></tr></thead>
+              <tbody>
+                ${shop.rows.map(r => `
+                  <tr>
+                    <td><strong>${escapeHtml(r.nome)}</strong><div class="mini">${escapeHtml(r.unidade)}</div></td>
+                    <td>${fmtNumber(r.quantidade)}</td>
+                    <td>${escapeHtml(r.fornecedor)}</td>
+                    <td>${fmtMoney(r.unitCost)}/${escapeHtml(r.unidade)}</td>
+                    <td>${fmtMoney(r.totalCost)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          ` : '<div class="muted">A lista aparecerá quando houver planejamento e produtos suficientes.</div>'}
+        </div>
+      </div>
+      <div class="panel span-2">
+        <div class="section-head">
+          <h2>Compras por fornecedor</h2>
+          <span class="pill good">Total geral: ${fmtMoney(shop.totalGeral)}</span>
+        </div>
+        <div class="split">
+          ${Object.values(shop.bySupplier).length ? Object.values(shop.bySupplier).map(group => `
+            <div class="summary-box">
+              <div class="summary-row"><span><strong>${escapeHtml(group.fornecedor)}</strong></span><strong>${fmtMoney(group.total)}</strong></div>
+              ${group.items.map(item => `<div class="summary-row"><span>${escapeHtml(item.nome)} (${fmtNumber(item.quantidade)} ${escapeHtml(item.unidade)})</span><span>${fmtMoney(item.totalCost)}</span></div>`).join('')}
+            </div>
+          `).join('') : '<div class="muted">Sem agrupamento disponível.</div>'}
+        </div>
+        <div class="footer-note">Modelo de gás: R$110 proporcional ao tempo de forno e à intensidade escolhida em cada produto.</div>
+      </div>
+    `;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+  function escapeAttr(str) { return escapeHtml(str); }
+
+  function attachGlobalHandlers() {
+    el.tabs.addEventListener('click', e => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      setActiveTab(btn.dataset.tab);
+    });
+
+    document.body.addEventListener('click', e => {
+      const actionBtn = e.target.closest('[data-action]');
+      if (!actionBtn) return;
+      const action = actionBtn.dataset.action;
+      const id = actionBtn.dataset.id;
+      if (action === 'edit-insumo') {
+        editing.insumoId = id;
+        state.ui.activeTab = 'insumos';
+        renderAll();
+      }
+      if (action === 'delete-insumo') {
+        if (!confirm('Excluir este insumo?')) return;
+        state.insumos = state.insumos.filter(i => i.id !== id);
+        saveState();
+        renderAll();
+      }
+      if (action === 'edit-produto') {
+        editing.produtoId = id;
+        state.ui.activeTab = 'produtos';
+        renderAll();
+      }
+      if (action === 'delete-produto') {
+        if (!confirm('Excluir este produto?')) return;
+        state.produtos = state.produtos.filter(p => p.id !== id);
+        saveState();
+        renderAll();
+      }
+      if (action === 'edit-kit') {
+        editing.kitId = id;
+        state.ui.activeTab = 'kits';
+        renderAll();
+      }
+      if (action === 'delete-kit') {
+        if (!confirm('Excluir este kit?')) return;
+        state.kits = state.kits.filter(k => k.id !== id);
+        saveState();
+        renderAll();
+      }
+    });
+
+    el.btnAtualizar.addEventListener('click', () => {
+      saveState();
+      renderAll();
+      alert('Cálculos atualizados com sucesso.');
+    });
+
+    el.btnExportar.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'gestao_producao_backup.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+
+    el.btnLimpar.addEventListener('click', () => {
+      if (!confirm('Isso vai apagar todos os dados salvos neste navegador. Continuar?')) return;
+      localStorage.removeItem(LS_KEY);
+      state = structuredClone(defaultState);
+      editing = { insumoId:null, produtoId:null, kitId:null };
+      renderAll();
+    });
+  }
+
+  attachGlobalHandlers();
+  renderAll();
+})();
+</script>
+</body>
+</html>
